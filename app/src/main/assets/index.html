@@ -295,6 +295,13 @@ body.showCost .costOnly{display:revert}
       </div>
     </div>
     <div class="panel">
+      <h3>🔫 اختبار جهاز الباركود (USB)</h3>
+      <p>اضغط داخل المربع ثم امسح أي باركود بالجهاز. يجب أن يظهر الرقم فوراً.</p>
+      <div class="field"><input id="gunTest" placeholder="اضغط هنا ثم امسح…" autocomplete="off" style="direction:ltr;text-align:center;font-size:18px"></div>
+      <div id="gunLog"></div>
+      <p style="margin-top:10px">إذا لم يظهر شيء: افتح برنامج Notepad وامسح باركود. إذا لم يُكتب شيء هناك أيضاً، فالجهاز ليس على وضع «لوحة مفاتيح USB» — امسح باركود الإعداد <b>USB HID Keyboard</b> من دليل جهاز Unitech.</p>
+    </div>
+    <div class="panel">
       <h3>💾 النسخ الاحتياطي</h3>
       <p>البيانات محفوظة على هذا الهاتف فقط. خذ نسخة احتياطية بانتظام (مثلاً كل أسبوع) واحفظها على واتساب أو Google Drive، حتى لا تضيع البيانات إذا مُسح المتصفح أو تغيّر الهاتف.</p>
       <div class="btns"><button class="btn primary" id="exportBtn">⬇️ حفظ نسخة احتياطية</button></div>
@@ -514,15 +521,16 @@ function renderCats() {
 $("#cats").addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if (!b) return; S.filter.cat = b.dataset.cat; renderInv(); });
 $("#sort").onchange = e => { S.filter.sort = e.target.value; renderInv(); };
 $("#q").addEventListener("input", e => { S.filter.q = e.target.value; renderList(); });
-$("#q").addEventListener("keydown", e => {
-  if (e.key !== "Enter") return;
-  e.preventDefault();
+$("#q").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); qEnter(); } });
+function qEnter() {
+  const e = { target: $("#q") };
   const code = digitsLatin(e.target.value);
   const hit = S.items.find(i => i.barcode && i.barcode === code);
   if (hit) { showItem(hit.id); }
+  else if (/^[0-9A-Za-z\-]{4,}$/.test(code) && !S.items.some(i => norm(i.name).includes(norm(code)))) { e.target.value = ""; S.filter.q = ""; renderList(); lookupCode(code); }
   else { const f = filtered(); if (f.length === 1) showItem(f[0].id); }
   e.target.blur();
-});
+}
 
 function renderInv() {
   $("#rateBanner").style.display = rate() ? "none" : "flex";
@@ -788,7 +796,7 @@ function renderSettings() {
   $("#defMin").value = S.settings.defMin;
   $$("#dispSeg button").forEach(b => b.classList.toggle("on", b.dataset.v === S.settings.display));
   $("#lastBackup").textContent = S.settings.lastBackup ? "آخر نسخة احتياطية: " + new Date(S.settings.lastBackup).toLocaleString("ar-SY-u-nu-latn") : "لم يتم أخذ نسخة احتياطية بعد";
-  $("#aboutInfo").innerHTML = `${esc(BRAND.name)} · نسخة 1.4<br><span class="num">${S.items.length}</span> منتج · <span class="num">${S.sales.length}</span> عملية بيع محفوظة`;
+  $("#aboutInfo").innerHTML = `${esc(BRAND.name)} · نسخة 1.5<br><span class="num">${S.items.length}</span> منتج · <span class="num">${S.sales.length}</span> عملية بيع محفوظة`;
 }
 $("#saveRate").onclick = async () => {
   const v = Number(digitsLatin($("#rate").value));
@@ -1030,23 +1038,62 @@ document.addEventListener("keydown", e => {
   }
 });
 
-/* USB / Bluetooth barcode scanner gun: it "types" the code very fast and presses Enter.
-   Works from any screen, as long as the cursor is not inside a text box. */
-const KB = { buf: "", t: 0 };
-document.addEventListener("keydown", e => {
-  const tag = (e.target.tagName || "").toLowerCase();
-  if (tag === "input" || tag === "textarea" || tag === "select") return;
-  if ($("#scanner").classList.contains("on") || $("#dlg").classList.contains("on")) return;
-  const now = Date.now();
-  if (now - KB.t > 100) KB.buf = "";
-  KB.t = now;
-  if (e.key === "Enter") {
-    const code = digitsLatin(KB.buf); KB.buf = "";
-    if (code.length >= 4) { e.preventDefault(); if ($("#ov").classList.contains("on")) closeSheet(); beep(); lookupCode(code); }
-    return;
+/* USB / Bluetooth barcode scanner gun (keyboard mode).
+   Works on any screen. Accepts codes ending with Enter, Tab, or nothing at all (detected by typing speed),
+   Arabic-Indic digits, and scans made while the cursor is in the search box. */
+const KB = { buf: "", times: [], timer: null };
+function gunIsBurst() { // scanners type far faster than people
+  const t = KB.times; if (t.length < 4) return false;
+  return (t[t.length - 1] - t[0]) / (t.length - 1) < 45;
+}
+function gunFinish(code) {
+  code = digitsLatin(code).trim(); KB.buf = ""; KB.times = [];
+  if (code.length < 4) return;
+  gunTestLog(code, "scan");
+  if ($("#v-set").classList.contains("on") && document.activeElement && document.activeElement.id === "gunTest") return;
+  if ($("#scanner").classList.contains("on")) { SC.busy = false; onCode(code); return; }
+  if ($("#ov").classList.contains("on")) closeSheet();
+  beep(); go("inv"); lookupCode(code);
+}
+window.addEventListener("keydown", e => {
+  if ($("#dlg").classList.contains("on")) return;
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  const el = e.target, tag = (el.tagName || "").toLowerCase();
+  const inField = tag === "input" || tag === "textarea" || tag === "select";
+  // fields where a scanned code SHOULD just be typed in: product barcode field, manual code box, the test box
+  const codeField = inField && (el.name === "barcode" || el.id === "manualCode" || el.id === "gunTest");
+  const now = performance.now();
+  if (KB.times.length && now - KB.times[KB.times.length - 1] > 300) { KB.buf = ""; KB.times = []; }
+  clearTimeout(KB.timer);
+  if (e.key === "Enter" || e.key === "Tab") {
+    const burst = gunIsBurst(), buf = KB.buf;
+    if (buf.length >= 4 && (!inField || (burst && !codeField && el.id !== "q"))) {
+      e.preventDefault(); e.stopPropagation();
+      if (inField && burst) { // the scanner typed into a normal field (e.g. product name) – undo that
+        el.value = el.value.slice(0, Math.max(0, el.value.length - buf.length)); el.dispatchEvent(new Event("input"));
+      }
+      gunFinish(buf); return;
+    }
+    if (el.name === "barcode") { // in the product form: a scan should fill the field, not submit the form
+      e.preventDefault(); el.dispatchEvent(new Event("input")); const nx = el.form && el.form.category; if (nx) nx.focus();
+    } else if (e.key === "Tab" && el.id === "q" && burst) { e.preventDefault(); qEnter(); }
+    KB.buf = ""; KB.times = []; return;
   }
-  if (e.key && e.key.length === 1) KB.buf += e.key;
-});
+  if (e.key && e.key.length === 1) {
+    KB.buf += e.key; KB.times.push(now);
+    // scanners configured with NO suffix: finish when the fast typing stops
+    if (!inField) KB.timer = setTimeout(() => { if (gunIsBurst() && KB.buf.length >= 6) gunFinish(KB.buf); }, 120);
+    else if (el.id === "q") KB.timer = setTimeout(() => { if (gunIsBurst() && KB.buf.length >= 6) { KB.buf = ""; KB.times = []; qEnter(); } }, 150);
+  }
+}, true);
+/* settings → scanner test */
+function gunTestLog(text, how) {
+  const box = $("#gunLog"); if (!box) return;
+  const ok = /^[0-9]+$/.test(text);
+  box.innerHTML = `<div style="padding:8px 10px;border-radius:10px;background:${ok ? "#123321" : "#3a2c08"};margin-top:8px">
+    ${how === "scan" ? "✅ تم استلام الباركود" : "استُلم"}: <b class="num">${esc(text)}</b>
+    ${ok ? "" : "<br><small>⚠️ وصلت أحرف غير الأرقام — غالباً لغة لوحة المفاتيح عربية أو إعداد الجهاز مختلف. بدّل لغة الكتابة إلى English (Alt+Shift) وجرب مرة أخرى.</small>"}</div>`;
+}
 
 /* Android back button: close whatever is open, else go back to inventory, else let the app exit */
 window.__back = function () {
@@ -1057,6 +1104,9 @@ window.__back = function () {
   if (S.filter.q) { $("#q").value = ""; S.filter.q = ""; renderList(); return true; }
   return false;
 };
+
+$("#gunTest").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); const v = e.target.value; e.target.value = ""; if (v) gunTestLog(digitsLatin(v), "scan"); } });
+let gunTestT; $("#gunTest").addEventListener("input", e => { clearTimeout(gunTestT); gunTestT = setTimeout(() => { const v = e.target.value; if (v.length >= 4) { gunTestLog(digitsLatin(v), "typed"); } }, 400); });
 
 /* ============ boot ============ */
 (async function boot() {
