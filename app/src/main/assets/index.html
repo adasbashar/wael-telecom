@@ -226,6 +226,10 @@ nav .scan .circle svg{width:28px;height:28px}
   .bigPrice .main{font-size:28px}
   .detailImg{height:150px}
 }
+.snapi{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.7}
+.snapi.ok{background:#123321;color:#86efac}
+.snapi.warn{background:#3a2c08;color:#fcd34d}
+.snapi .num{direction:ltr;font-size:11.5px;opacity:.85;word-break:break-all}
 .costOnly{display:none}
 body.showCost .costOnly{display:revert}
 </style>
@@ -299,6 +303,7 @@ body.showCost .costOnly{display:revert}
       <p>اضغط داخل المربع ثم امسح أي باركود بالجهاز. يجب أن يظهر الرقم فوراً.</p>
       <div class="field"><input id="gunTest" placeholder="اضغط هنا ثم امسح…" autocomplete="off" style="direction:ltr;text-align:center;font-size:18px"></div>
       <div id="gunLog"></div>
+      <div id="snapiInfo"></div>
       <p style="margin-top:10px">إذا لم يظهر شيء: افتح برنامج Notepad وامسح باركود. إذا لم يُكتب شيء هناك أيضاً، فالجهاز ليس على وضع «لوحة مفاتيح USB» — امسح باركود الإعداد <b>USB HID Keyboard</b> من دليل جهاز Unitech.</p>
     </div>
     <div class="panel">
@@ -791,12 +796,13 @@ $("#saleList").addEventListener("click", async e => {
 
 /* ============ settings ============ */
 function renderSettings() {
+  renderSnapi();
   $("#rate").value = S.settings.rate || "";
   $("#rateInfo").textContent = S.settings.rateUpdated ? "آخر تحديث: " + new Date(S.settings.rateUpdated).toLocaleString("ar-SY-u-nu-latn") : "";
   $("#defMin").value = S.settings.defMin;
   $$("#dispSeg button").forEach(b => b.classList.toggle("on", b.dataset.v === S.settings.display));
   $("#lastBackup").textContent = S.settings.lastBackup ? "آخر نسخة احتياطية: " + new Date(S.settings.lastBackup).toLocaleString("ar-SY-u-nu-latn") : "لم يتم أخذ نسخة احتياطية بعد";
-  $("#aboutInfo").innerHTML = `${esc(BRAND.name)} · نسخة 1.5<br><span class="num">${S.items.length}</span> منتج · <span class="num">${S.sales.length}</span> عملية بيع محفوظة`;
+  $("#aboutInfo").innerHTML = `${esc(BRAND.name)} · نسخة 1.6<br><span class="num">${S.items.length}</span> منتج · <span class="num">${S.sales.length}</span> عملية بيع محفوظة`;
 }
 $("#saveRate").onclick = async () => {
   const v = Number(digitsLatin($("#rate").value));
@@ -1049,6 +1055,8 @@ function gunIsBurst() { // scanners type far faster than people
 function gunFinish(code) {
   code = digitsLatin(code).trim(); KB.buf = ""; KB.times = [];
   if (code.length < 4) return;
+  const t = Date.now(); if (code === KB.last && t - KB.lastT < 1200) return; // same scan arriving twice (driver + keyboard)
+  KB.last = code; KB.lastT = t;
   gunTestLog(code, "scan");
   if ($("#v-set").classList.contains("on") && document.activeElement && document.activeElement.id === "gunTest") return;
   if ($("#scanner").classList.contains("on")) { SC.busy = false; onCode(code); return; }
@@ -1086,6 +1094,24 @@ window.addEventListener("keydown", e => {
     else if (el.id === "q") KB.timer = setTimeout(() => { if (gunIsBurst() && KB.buf.length >= 6) { KB.buf = ""; KB.times = []; qEnter(); } }, 150);
   }
 }, true);
+/* Windows app: scans from a Unitech/Zebra gun in SNAPI mode arrive here (via the Zebra CoreScanner driver) */
+window.__gunScan = code => gunFinish(String(code));
+window.__snapiStatus = st => {
+  S.snapi = st;
+  const el = $("#snapiInfo"); if (el) renderSnapi();
+  if (st === "no-driver" && !S.snapiWarned) { S.snapiWarned = true; toast("⚠️ جهاز الباركود على وضع SNAPI — افتح الإعدادات للحل"); }
+};
+function renderSnapi() {
+  const el = $("#snapiInfo"); if (!el) return;
+  const st = S.snapi;
+  if (st === "driver") el.innerHTML = `<div class="snapi ok">✅ برنامج Zebra مثبّت — الجهاز يعمل بوضع لوحة المفاتيح <b>و</b> بوضع SNAPI.</div>`;
+  else if (st === "no-driver") el.innerHTML = `<div class="snapi warn">⚠️ الجهاز موصول بوضع <b>SNAPI</b> ولا يمكن قراءته بدون برنامج Zebra.<br>
+      الحل الأسهل: ثبّت برنامج <b>Zebra CoreScanner</b> المجاني (يأتي مع <b>Zebra Scanner SDK</b> أو <b>123Scan</b>) ثم أعد تشغيل التطبيق — سيعمل الجهاز مباشرة بدون تغيير إعداداته.<br>
+      <span class="num">zebra.com/us/en/support-downloads/software/developer-tools/scanner-sdk-for-windows.html</span><br>
+      أو حوّل الجهاز إلى وضع <b>USB HID Keyboard</b> من دليل الجهاز.</div>`;
+  else if (st === "driver-error") el.innerHTML = `<div class="snapi warn">⚠️ برنامج Zebra موجود لكن تعذّر الاتصال به. أعد تشغيل الكمبيوتر ثم التطبيق.</div>`;
+  else el.innerHTML = "";
+}
 /* settings → scanner test */
 function gunTestLog(text, how) {
   const box = $("#gunLog"); if (!box) return;

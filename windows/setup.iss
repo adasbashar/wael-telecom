@@ -17,7 +17,7 @@
 [Setup]
 AppId={#AppGuid}
 AppName={#AppName}
-AppVersion=1.5
+AppVersion=1.6
 AppPublisher={#AppName}
 DefaultDirName={localappdata}\Programs\{#AppName}
 DefaultGroupName={#AppName}
