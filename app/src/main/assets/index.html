@@ -173,14 +173,58 @@ nav .scan .circle svg{width:28px;height:28px}
   padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:80;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%)}
 /* laptop / wide screens */
-@media (min-width:900px){
-  main{max-width:920px;margin:0 auto}
-  .list{display:grid;grid-template-columns:1fr 1fr}
-  nav{max-width:920px;margin:0 auto;border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0}
-  .fab{inset-inline-start:calc(50% - 440px);bottom:112px}
+/* ===== laptop / desktop layout ===== */
+.kbd{display:none}
+@media (min-width:1000px){
+  body{font-size:15px}
+  header{padding:10px 20px;height:60px}
+  /* side menu (right side, RTL) */
+  nav{position:fixed;top:60px;bottom:0;inset-inline-start:0;left:auto;right:0;width:230px;flex-direction:column;gap:4px;
+      padding:16px 12px;border-top:0;border-inline-end:1px solid var(--line);background:var(--card)}
+  nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;padding:11px 14px;border-radius:12px;color:var(--ink)}
+  nav button svg{width:22px;height:22px;color:var(--muted)}
+  nav button:hover{background:var(--card2)}
+  nav button.on{background:#123321;color:var(--brandText)}
+  nav button.on svg{color:var(--brandText)}
+  nav .scan{order:-2;top:0;background:linear-gradient(135deg,var(--brand2),var(--brand));color:#052e16!important;font-weight:800;margin-bottom:6px;padding:13px 14px}
+  nav .scan:hover{filter:brightness(1.08);background:linear-gradient(135deg,var(--brand2),var(--brand))}
+  nav .scan .circle{width:auto;height:auto;background:none;box-shadow:none;border:0;color:#052e16}
+  nav .scan .circle svg{width:22px;height:22px;color:#052e16}
+  nav #navAdd{order:-1;margin-bottom:10px;border:1px solid var(--line)}
+  .kbd{display:inline-block;margin-inline-start:auto;font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px;border:1px solid currentColor;opacity:.6;direction:ltr}
+  main{margin-inline-start:230px;padding:20px 28px 40px;max-width:none}
+  main>.view{max-width:1500px;margin:0 auto}
+  .fab{display:none!important}
+  .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:10px}
+  .item{padding:10px 12px;transition:border-color .15s}
+  .item:hover,.sale:hover{border-color:#2f5a43;cursor:pointer}
+  .thumb{width:60px;height:60px}
+  .search .box input{height:48px;font-size:16px}
+  .summary{font-size:13.5px}
+  /* sales */
+  .cards{grid-template-columns:repeat(3,1fr)}
+  .cards .stat.costOnly{grid-column:auto!important}
+  #saleList{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:0 12px;align-items:start}
+  #saleList .dayHead{grid-column:1/-1}
+  /* settings in columns */
+  #v-set{columns:2 420px;column-gap:16px}
+  #v-set .panel{break-inside:avoid}
+  /* dialogs centred, wider form */
   .overlay{align-items:center}
-  .sheet{border-radius:20px;border:1px solid var(--line)}
-  .item:hover,.sale:hover{border-color:#2f5a43}
+  .sheet{border-radius:20px;border:1px solid var(--line);max-width:680px;max-height:88vh;padding:18px 22px}
+  .sheet .grab{display:none}
+  .photoPick{height:110px}
+  .detailImg{height:220px}
+  #toast{bottom:28px;left:calc(50% - 115px)}
+  #scanner .frame{width:min(50vw,520px);height:min(26vw,260px)}
+}
+@media (min-width:1000px) and (max-height:800px){
+  .sheet{max-height:94vh}
+  .field{margin-bottom:9px}
+  .field input,.field select{padding:8px 12px}
+  .bigPrice{padding:10px;margin:6px 0 10px}
+  .bigPrice .main{font-size:28px}
+  .detailImg{height:150px}
 }
 .costOnly{display:none}
 body.showCost .costOnly{display:revert}
@@ -272,8 +316,8 @@ body.showCost .costOnly{display:revert}
 <nav>
   <button data-go="inv" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>المخزون</button>
   <button data-go="sales"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg>المبيعات</button>
-  <button class="scan" id="navScan"><span class="circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></span>مسح</button>
-  <button id="navAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg>منتج جديد</button>
+  <button class="scan" id="navScan"><span class="circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></span>مسح<span class="kbd">F2</span></button>
+  <button id="navAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg>منتج جديد<span class="kbd">F4</span></button>
   <button data-go="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات</button>
 </nav>
 
@@ -744,7 +788,7 @@ function renderSettings() {
   $("#defMin").value = S.settings.defMin;
   $$("#dispSeg button").forEach(b => b.classList.toggle("on", b.dataset.v === S.settings.display));
   $("#lastBackup").textContent = S.settings.lastBackup ? "آخر نسخة احتياطية: " + new Date(S.settings.lastBackup).toLocaleString("ar-SY-u-nu-latn") : "لم يتم أخذ نسخة احتياطية بعد";
-  $("#aboutInfo").innerHTML = `${esc(BRAND.name)} · نسخة 1.3<br><span class="num">${S.items.length}</span> منتج · <span class="num">${S.sales.length}</span> عملية بيع محفوظة`;
+  $("#aboutInfo").innerHTML = `${esc(BRAND.name)} · نسخة 1.4<br><span class="num">${S.items.length}</span> منتج · <span class="num">${S.sales.length}</span> عملية بيع محفوظة`;
 }
 $("#saveRate").onclick = async () => {
   const v = Number(digitsLatin($("#rate").value));
@@ -974,6 +1018,17 @@ document.addEventListener("keydown", e => {
 });
 window.addEventListener("pagehide", stopScanner);
 document.addEventListener("visibilitychange", () => { if (document.hidden && SC.stream) stopScanner(); });
+
+/* laptop keyboard shortcuts: F2 scan · F4 new product · Ctrl+F or / search */
+document.addEventListener("keydown", e => {
+  if ($("#scanner").classList.contains("on") || $("#dlg").classList.contains("on")) return;
+  const inField = /^(input|textarea|select)$/i.test(e.target.tagName || "");
+  if (e.key === "F2") { e.preventDefault(); closeSheet(); openScanner(); }
+  else if (e.key === "F4") { e.preventDefault(); go("inv"); itemForm(null); }
+  else if ((e.ctrlKey && (e.key === "f" || e.key === "F")) || (e.key === "/" && !inField)) {
+    e.preventDefault(); closeSheet(); go("inv"); $("#q").focus(); $("#q").select();
+  }
+});
 
 /* USB / Bluetooth barcode scanner gun: it "types" the code very fast and presses Enter.
    Works from any screen, as long as the cursor is not inside a text box. */
