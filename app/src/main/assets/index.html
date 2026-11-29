@@ -802,7 +802,7 @@ function renderSettings() {
   $("#defMin").value = S.settings.defMin;
   $$("#dispSeg button").forEach(b => b.classList.toggle("on", b.dataset.v === S.settings.display));
   $("#lastBackup").textContent = S.settings.lastBackup ? "آخر نسخة احتياطية: " + new Date(S.settings.lastBackup).toLocaleString("ar-SY-u-nu-latn") : "لم يتم أخذ نسخة احتياطية بعد";
-  $("#aboutInfo").innerHTML = `${esc(BRAND.name)} · نسخة 1.6<br><span class="num">${S.items.length}</span> منتج · <span class="num">${S.sales.length}</span> عملية بيع محفوظة`;
+  $("#aboutInfo").innerHTML = `${esc(BRAND.name)} · نسخة 1.7<br><span class="num">${S.items.length}</span> منتج · <span class="num">${S.sales.length}</span> عملية بيع محفوظة`;
 }
 $("#saveRate").onclick = async () => {
   const v = Number(digitsLatin($("#rate").value));
@@ -1104,7 +1104,7 @@ window.__snapiStatus = st => {
 function renderSnapi() {
   const el = $("#snapiInfo"); if (!el) return;
   const st = S.snapi;
-  if (st === "driver") el.innerHTML = `<div class="snapi ok">✅ برنامج Zebra مثبّت — الجهاز يعمل بوضع لوحة المفاتيح <b>و</b> بوضع SNAPI.</div>`;
+  if (st === "driver") el.innerHTML = `<div class="snapi ok">✅ برنامج Zebra مثبّت — الجهاز يعمل بوضع لوحة المفاتيح <b>و</b> بوضع SNAPI.<br><small>يقرأ التطبيق المسح فقط عندما تكون نافذته في المقدمة — المسح داخل برنامج سيريتل أو غيره لا يؤثر هنا.</small></div>`;
   else if (st === "no-driver") el.innerHTML = `<div class="snapi warn">⚠️ الجهاز موصول بوضع <b>SNAPI</b> ولا يمكن قراءته بدون برنامج Zebra.<br>
       الحل الأسهل: ثبّت برنامج <b>Zebra CoreScanner</b> المجاني (يأتي مع <b>Zebra Scanner SDK</b> أو <b>123Scan</b>) ثم أعد تشغيل التطبيق — سيعمل الجهاز مباشرة بدون تغيير إعداداته.<br>
       <span class="num">zebra.com/us/en/support-downloads/software/developer-tools/scanner-sdk-for-windows.html</span><br>

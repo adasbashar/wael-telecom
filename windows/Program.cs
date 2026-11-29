@@ -186,11 +186,19 @@ namespace StoreApp
             return args[3] is int st ? st : -1;
         }
 
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+
         void OnZebraBarcode(short eventType, ref string pscanData)
         {
             string code = DecodeScanData(pscanData);
             if (string.IsNullOrEmpty(code)) return;
-            Action send = () => SendJs("window.__gunScan && window.__gunScan(" + JsStr(code) + ")");
+            Action send = () =>
+            {
+                // Other programs (e.g. the Syriatel app) get the same scans from the Zebra driver.
+                // Only react when THIS window is the one in front, so scanning an ID / SIM for Syriatel is ignored here.
+                if (GetForegroundWindow() != Handle || WindowState == FormWindowState.Minimized) return;
+                SendJs("window.__gunScan && window.__gunScan(" + JsStr(code) + ")");
+            };
             if (InvokeRequired) BeginInvoke(send); else send();
         }
 
